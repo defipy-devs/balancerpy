@@ -76,6 +76,24 @@ class TestSwap(unittest.TestCase):
         self.assertIsInstance(out, dict)
         self.assertGreater(out['tkn_in_amt'], 0)
 
+    def test_swap_exact_out_moves_reserves(self):
+        # The pool pays out exactly what was asked for and takes in the quote.
+        eth0, dai0 = self.lp.get_reserve(self.eth), self.lp.get_reserve(self.dai)
+        out = Swap(kind=Proc.SWAPIN).apply(self.lp, self.dai, self.eth, USER, 0.5)
+        self.assertAlmostEqual(self.lp.get_reserve(self.eth), eth0 - 0.5)
+        self.assertAlmostEqual(self.lp.get_reserve(self.dai), dai0 + out['tkn_in_amt'])
+        self.assertGreater(self.lp.tkn_fees['DAI'], 0)
+        self.assertNotIn('ETH', self.lp.tkn_fees)
+
+    def test_swap_exact_out_matches_swap_exact_in(self):
+        # Paying in the quoted amount on a fresh pool gives the same trade.
+        out = Swap(kind=Proc.SWAPIN).apply(self.lp, self.dai, self.eth, USER, 0.5)
+        lp2, eth2, dai2 = setup_balancer_lp()
+        back = Swap().apply(lp2, dai2, eth2, USER, out['tkn_in_amt'])
+        self.assertAlmostEqual(back['tkn_out_amt'], 0.5)
+        self.assertAlmostEqual(lp2.get_reserve(dai2), self.lp.get_reserve(self.dai))
+        self.assertAlmostEqual(lp2.get_reserve(eth2), self.lp.get_reserve(self.eth))
+
     def test_swap_price_impact(self):
         out_small = Swap().apply(self.lp, self.eth, self.dai, USER, 0.1)
         ratio_small = out_small['tkn_out_amt'] / 0.1
