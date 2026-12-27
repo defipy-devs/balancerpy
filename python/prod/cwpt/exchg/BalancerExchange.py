@@ -365,12 +365,12 @@ class BalancerExchange(IExchange):
                 
             Parameters
             ---------------
-            amt_tkn_in : float
-                Amount of input token requested for swaping   
-            tkn_in : ERC20
-                Input token           
+            amt_tkn_out : float
+                Amount of output token requested; it leaves the pool
             tkn_out : ERC20
-                Output token                    
+                Output token
+            tkn_in : ERC20
+                Input token; the quoted amount is paid into the pool
             to : str
                 User name/address                 
         """          
@@ -378,9 +378,9 @@ class BalancerExchange(IExchange):
         assert self.vault.get_token(tkn_in.token_name) and self.vault.get_token(tkn_out.token_name), "Balancer: TOKEN NOT PART OF GROUP"
         
         amount_in_expected = self.get_amount_in(amt_tkn_out, tkn_out, tkn_in)
-        assert amount_in_expected['tkn_in_amt'] <= tkn_in.token_total, 'Balancer V1: INSUFFICIENT_OUTPUT_AMOUNT'   
-        self.vault.get_token(tkn_out.token_name).deposit(to, amt_tkn_out)
-        self.swap(amount_in_expected['tkn_in_amt'], amount_in_expected['tkn_out_fee'], tkn_in, tkn_out, to)
+        assert amt_tkn_out <= tkn_out.token_total, 'Balancer V1: INSUFFICIENT_OUTPUT_AMOUNT'   
+        self.vault.get_token(tkn_in.token_name).deposit(to, amount_in_expected['tkn_in_amt'])
+        self.swap(amt_tkn_out, amount_in_expected['tkn_out_fee'], tkn_out, tkn_in, to)
         return amount_in_expected    
     
     
