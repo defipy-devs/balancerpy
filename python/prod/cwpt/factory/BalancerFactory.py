@@ -67,7 +67,7 @@ class BalancerFactory(IExchangeFactory):
         assert symbol not in self.token_from_exchange, 'BalancerFactory: EXCHANGE_CREATED'            
             
         factory_struct = FactoryData(self.token_from_exchange,  self.parent_lp, self.name, self.address)
-        exchg_struct = BalancerExchangeData(vault = vault, symbol=symbol, address=address)
+        exchg_struct = BalancerExchangeData(vault = vault, symbol=symbol, address=address, fee=exchg_data.fee)
         exchange = BalancerExchange(factory_struct, exchg_struct)             
             
         self.exchange_from_token[vault.get_name()] = exchange

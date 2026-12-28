@@ -104,6 +104,14 @@ Pool Shares: 100 <br/>
 
 20 WETH was swapped into 11863.249850213939 DAI  <br/><br/> 
 
+### Swap fee
+
+A pool charges 0.25% by default. Set `fee`, as a fraction, to use another rate:
+
+```
+exchg_data = BalancerExchangeData(vault = bgrp, symbol="LP", address="0x011", fee=0.003)   # 0.3%
+```
+
 ## Testing
 
 Run the full test suite from the repo root:

@@ -26,11 +26,12 @@ from python.prod.utils.data import BalancerExchangeData
 from python.prod.process.join import Join
 from python.prod.process.swap import Swap
 from python.prod.enums import Proc
+from python.prod.quote import CWPQuote
 
 USER = 'user0'
 
 
-def setup_balancer_lp():
+def setup_balancer_lp(fee=None):
     eth = ERC20("ETH", "0x01")
     eth.deposit(USER, 10)
     dai = ERC20("DAI", "0x02")
@@ -41,7 +42,7 @@ def setup_balancer_lp():
     vault.add_token(dai, 0.5)
 
     factory = BalancerFactory("Balancer factory", "0x3")
-    exch_data = BalancerExchangeData(vault=vault, symbol="BPT", address="0x011")
+    exch_data = BalancerExchangeData(vault=vault, symbol="BPT", address="0x011", fee=fee)
     lp = factory.deploy(exch_data)
     Join().apply(lp, USER, 100)
     return lp, eth, dai
@@ -108,6 +109,42 @@ class TestSwap(unittest.TestCase):
         price = self.lp.get_price(self.eth, self.dai)
         self.assertGreater(price, 0)
 
+
+
+class TestSwapFee(unittest.TestCase):
+
+    def test_default_fee_is_unchanged(self):
+        lp, eth, dai = setup_balancer_lp()
+        self.assertEqual(lp.fee, 0.0025)
+        out = Swap().apply(lp, eth, dai, USER, 1)
+        self.assertAlmostEqual(out['tkn_out_amt'], 10000 * (1 - 10 / (10 + 0.9975)), places=8)
+
+    def test_swap_uses_the_pool_fee(self):
+        # 50/50 pool: out = B_out * (1 - B_in / (B_in + in * (1 - fee)))
+        for fee in (0, 0.0001, 0.003, 0.1):
+            lp, eth, dai = setup_balancer_lp(fee)
+            out = Swap().apply(lp, eth, dai, USER, 1)
+            self.assertAlmostEqual(out['tkn_out_amt'], 10000 * (1 - 10 / (10 + 1 - fee)), places=8)
+            self.assertAlmostEqual(out['tkn_in_fee'], fee, places=12)
+
+    def test_swap_exact_out_uses_the_pool_fee(self):
+        # 50/50 pool: in = B_in * (B_out / (B_out - out) - 1) / (1 - fee)
+        for fee in (0, 0.003, 0.1):
+            lp, eth, dai = setup_balancer_lp(fee)
+            out = Swap(kind=Proc.SWAPIN).apply(lp, dai, eth, USER, 0.5)
+            self.assertAlmostEqual(out['tkn_in_amt'], 10000 * (10 / 9.5 - 1) / (1 - fee), places=8)
+
+    def test_price_and_share_quotes_use_the_pool_fee(self):
+        lp, eth, dai = setup_balancer_lp(0.01)
+        self.assertAlmostEqual(lp.get_price(eth, dai), (10 / 10000) / 0.99, places=12)
+        # Half of a single-token exit is charged the fee in a 50/50 pool.
+        out = CWPQuote().get_amount_from_shares(lp, eth, lp.pool_shares * 0.1)
+        self.assertAlmostEqual(out, 10 * (1 - 0.9 ** 2) * (1 - 0.5 * 0.01), places=10)
+
+    def test_fee_must_be_a_fraction(self):
+        for fee in (-0.1, 1, 30):
+            with self.assertRaises(ValueError):
+                setup_balancer_lp(fee)
 
 if __name__ == '__main__':
     unittest.main()
