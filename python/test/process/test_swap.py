@@ -146,5 +146,43 @@ class TestSwapFee(unittest.TestCase):
             with self.assertRaises(ValueError):
                 setup_balancer_lp(fee)
 
+
+class TestSingleTokenFee(unittest.TestCase):
+
+    # A single-token join or exit in a 50/50 pool is half a swap, so half the amount is charged 
+    # the fee. Shares follow the square root of the token balance. The pool holds 10 ETH and 
+    # has 100 shares.
+
+    def for_each_fee(self):
+        for fee in (0, 0.0001, 0.01, 0.1):
+            lp, eth, _ = setup_balancer_lp(fee)
+            yield lp, eth, 1 - fee / 2
+
+    def test_join_with_a_token_amount(self):
+        for lp, eth, kept in self.for_each_fee():
+            out = lp.join_swap_extern_amount_in(1, eth, USER)
+            self.assertAlmostEqual(out['shares_in_amt'], 100 * ((1 + kept / 10) ** 0.5 - 1), places=10)
+
+    def test_join_for_a_share_amount(self):
+        for lp, eth, kept in self.for_each_fee():
+            out = lp.join_swap_pool_amount_out(5, eth, USER)
+            self.assertAlmostEqual(out['tkn_in_amt'], 10 * (1.05 ** 2 - 1) / kept, places=10)
+
+    def test_exit_for_a_token_amount(self):
+        for lp, eth, kept in self.for_each_fee():
+            out = lp.exit_swap_extern_amount_out(1, eth, USER)
+            self.assertAlmostEqual(out['shares_out_amt'], 100 * (1 - (1 - 1 / kept / 10) ** 0.5), places=10)
+
+    def test_exit_with_a_share_amount(self):
+        for lp, eth, kept in self.for_each_fee():
+            out = lp.exit_swap_pool_amount_in(5, eth, USER)
+            self.assertAlmostEqual(out['tkn_out_amt'], 10 * (1 - 0.95 ** 2) * kept, places=10)
+
+    def test_quote_shares_for_a_token_amount(self):
+        for lp, eth, kept in self.for_each_fee():
+            out = CWPQuote().get_shares_from_amount(lp, eth, 1)
+            self.assertAlmostEqual(out, 100 * (1 - (1 - 1 / kept / 10) ** 0.5), places=10)
+
+
 if __name__ == '__main__':
     unittest.main()
