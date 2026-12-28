@@ -21,8 +21,6 @@ from ..cwpt.exchg.BalancerMath import BalancerMath
 from ..constants.balancer_constants import EXIT_FEE
 from ..constants.balancer_constants import MAX_OUT_RATIO
 
-SWAP_FEE = 0.0025
-
 class CWPQuote():
     
     """ 
@@ -62,7 +60,7 @@ class CWPQuote():
                 pool_supply=Decimal(lp.pool_shares),
                 total_weight=Decimal(total_weight),
                 pool_amount_in=Decimal(amount_shares_in),
-                swap_fee=Decimal(SWAP_FEE))   
+                swap_fee=Decimal(lp.fee))   
             
             amt_out = float(exit_swap.result)
         else:
@@ -103,7 +101,7 @@ class CWPQuote():
                     pool_supply=Decimal(lp.pool_shares),
                     total_weight=Decimal(total_weight),
                     token_amount_out=Decimal(amount_in),
-                    swap_fee=Decimal(SWAP_FEE))
+                    swap_fee=Decimal(lp.fee))
             
             lp_amt = float(exit_swap.result)
         else:

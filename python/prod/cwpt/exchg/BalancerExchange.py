@@ -28,7 +28,7 @@ from .balancer_constants import EXIT_FEE
 from .balancer_constants import MAX_OUT_RATIO
 import math
 
-SWAP_FEE = 0.0025
+SWAP_FEE = 0.0025    # default, for pools built without a fee
 MINIMUM_SHARES = 1e-15
 
 class BalancerExchange(IExchange):
@@ -51,6 +51,9 @@ class BalancerExchange(IExchange):
         self.symbol = exchg_struct.symbol
         self.pool_shares = 0
         self.addr = exchg_struct.address   
+        if exchg_struct.fee is not None and not 0 <= exchg_struct.fee < 1:
+            raise ValueError('Balancer V1: fee must be a fraction in [0, 1); got {}'.format(exchg_struct.fee))
+        self.fee = SWAP_FEE if exchg_struct.fee is None else exchg_struct.fee
         self.tkn_reserves = {}
         self.tkn_weights = {}
         self.tkn_fees = {}
@@ -126,7 +129,7 @@ class BalancerExchange(IExchange):
             pool_supply=Decimal(self.pool_shares),
             total_weight=Decimal(total_weight),
             token_amount_in=Decimal(amt_tkn_in),
-            swap_fee=Decimal(SWAP_FEE)
+            swap_fee=Decimal(self.fee)
             )
         
         ## *** need to error check for pool_amount_out_expected ***
@@ -163,7 +166,7 @@ class BalancerExchange(IExchange):
             pool_supply=Decimal(self.pool_shares),
             total_weight=Decimal(total_weight),
             pool_amount_out=Decimal(amt_shares_in),
-            swap_fee=Decimal(SWAP_FEE)
+            swap_fee=Decimal(self.fee)
             )
         
         ## *** need to error check for pool_amount_out_expected ***
@@ -204,7 +207,7 @@ class BalancerExchange(IExchange):
                 pool_supply=Decimal(self.pool_shares),
                 total_weight=Decimal(total_weight),
                 token_amount_out=Decimal(amt_tkn_out),
-                swap_fee=Decimal(SWAP_FEE)
+                swap_fee=Decimal(self.fee)
             )
         
         assert float(exit_swap.result) != 0, 'Balancer V1: MATH EXIT ERROR'
@@ -243,7 +246,7 @@ class BalancerExchange(IExchange):
                 pool_supply=Decimal(self.pool_shares),
                 total_weight=Decimal(total_weight),
                 pool_amount_in=Decimal(amt_shares_out),
-                swap_fee=Decimal(SWAP_FEE)
+                swap_fee=Decimal(self.fee)
             )        
         
         assert float(exit_swap.result) != 0, 'Balancer V1: MATH EXIT ERROR'
@@ -544,7 +547,7 @@ class BalancerExchange(IExchange):
                                         token_weight_in = Decimal(tkn_denorm_wts[tkn_in.token_name]),
                                         token_balance_out = Decimal(tkn_out.token_total),
                                         token_weight_out = Decimal(tkn_denorm_wts[tkn_out.token_name]),
-                                        swap_fee = Decimal(SWAP_FEE))
+                                        swap_fee = Decimal(self.fee))
         
         return {'tkn_out_amt': float(out.result), 'tkn_in_nm': tkn_in.token_name, 'tkn_in_fee': float(out.fee)}
     
@@ -572,7 +575,7 @@ class BalancerExchange(IExchange):
                                         token_balance_out=Decimal(tkn_out.token_total),
                                         token_weight_out=Decimal(tkn_denorm_wts[tkn_out.token_name]),
                                         token_amount_out=Decimal(amt_tkn_out),
-                                        swap_fee=Decimal(SWAP_FEE))        
+                                        swap_fee=Decimal(self.fee))        
         
         return {'tkn_in_amt': float(out.result), 'tkn_out_nm': tkn_out.token_name, 'tkn_out_fee': float(out.fee)}    
         
@@ -598,7 +601,7 @@ class BalancerExchange(IExchange):
                                             token_weight_in = Decimal(tkn_denorm_wts[base_tkn.token_name]),
                                             token_balance_out = Decimal(opp_tkn.token_total),
                                             token_weight_out = Decimal(tkn_denorm_wts[opp_tkn.token_name]),
-                                            swap_fee = Decimal(SWAP_FEE))
+                                            swap_fee = Decimal(self.fee))
         
         return float(price)        
         
