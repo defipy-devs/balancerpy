@@ -11,6 +11,7 @@ Python package for Balancer V2 modelling
 To install package:
 ```
 > git clone https://github.com/defipy-devs/balancerpy
+> cd balancerpy
 > pip install .
 ```
 or
@@ -83,7 +84,7 @@ Pool Shares: 100 <br/>
 
 10000 DAI was swapped into 16.881798960778035 WETH  <br/><br/> 
 
-### Swap (out-given-in)
+### Swap (in-given-out)
 
 ```
 amt_tkn_out = 20
@@ -93,16 +94,16 @@ tkn_in = dai
 res = Swap(Proc.SWAPIN).apply(lp, tkn_in, tkn_out, user_nm, amt_tkn_out)
 lp.summary()
 
-print(f"{amt_tkn_out} {tkn_out.token_name} was swapped into {res['tkn_in_amt']} {tkn_in.token_name}")
+print(f"{res['tkn_in_amt']} {tkn_in.token_name} was swapped into {amt_tkn_out} {tkn_out.token_name}")
 ```
 
 #### OUTPUT:
 Balancer Exchange: DAI-WETH (LP) <br/>
-Reserves: DAI = 9998136.750149786, WETH = 67741.75437414162 <br/>
+Reserves: DAI = 10021863.249850214, WETH = 67701.75437414162 <br/>
 Weights: DAI = 0.2, WETH = 0.8 <br/>
 Pool Shares: 100 <br/> 
 
-20 WETH was swapped into 11863.249850213939 DAI  <br/><br/> 
+11863.249850213939 DAI was swapped into 20 WETH  <br/><br/> 
 
 ### Swap fee
 
